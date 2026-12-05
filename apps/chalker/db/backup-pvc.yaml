@@ -1,0 +1,14 @@
+# Daily dumps of Chalker's database (jhoareaumarion/chalker#24, ADR 0012). A volume of its own,
+# separate from db-pvc, mounted by the backup job only: the dumps are as sensitive as the database.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-backups-pvc
+  namespace: chalker
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: nfs-client

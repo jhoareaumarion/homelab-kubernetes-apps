@@ -53,3 +53,91 @@ spec:
         - name: pgdata
           persistentVolumeClaim:
             claimName: db-pvc
+---
+# Daily dump of the database (jhoareaumarion/chalker#24, ADR 0012). Kept in this file so that
+# Renovate bumps its image together with the database's: pg_dump must not be older than the server.
+# Restore: https://github.com/jhoareaumarion/chalker/blob/main/docs/how-to/restore-the-database.md
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+  namespace: chalker
+spec:
+  schedule: "15 3 * * *"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  # A failed run stays visible as a failed Job.
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            affected_vlan: "50"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              image: docker.io/library/postgres:18@sha256:4aabea78cf39b90e834caf3af7d602a18565f6fe2508705c8d01aa63245c2e20
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-secrets
+                      key: POSTGRES_USER
+                - name: PGDATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-secrets
+                      key: POSTGRES_DB
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-secrets
+                      key: POSTGRES_PASSWORD
+              # pg_dump reads one snapshot of the running database: no downtime. The file only gets
+              # its final name once pg_dump has succeeded, and old dumps are removed only after that,
+              # so failed runs never erase the last good dump. Sign-in sessions are left out.
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  umask 077
+                  file="/backups/chalker-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  pg_dump --format=custom --exclude-table-data=auth_sessions --file="$file.partial"
+                  mv "$file.partial" "$file"
+                  echo "Wrote $file ($(du -h "$file" | cut -f1))"
+                  # Keep 14 days; the extra hour absorbs the start time's jitter.
+                  find /backups -name 'chalker-*.dump' -mmin +$((14 * 24 * 60 + 60)) -print -delete
+                  find /backups -name 'chalker-*.partial' -mmin +60 -print -delete
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: db-backups-pvc
