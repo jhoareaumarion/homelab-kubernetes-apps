@@ -1,0 +1,136 @@
+# Runtime contract: https://github.com/jhoareaumarion/chalker/blob/main/docs/reference/configuration.md
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chalker
+  namespace: chalker
+spec:
+  replicas: 1
+  # The new pod must be ready (migrated, database reachable) before the old one stops.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: chalker
+  template:
+    metadata:
+      labels:
+        app: chalker
+    spec:
+      nodeSelector:
+        affected_vlan: "50"
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      # Applies pending migrations before the web server starts. If it fails, this pod never
+      # becomes ready and the previous one keeps serving.
+      initContainers:
+        - name: migrate
+          image: ghcr.io/jhoareaumarion/chalker:0.1.0@sha256:8f3a2310ad8023aaa36274c4acf9167acaa782db8996fc5be0763ade5efb960b
+          args: ["migrate"]
+          env:
+            - name: Chalker__Database__Host
+              value: "postgres"
+            - name: Chalker__Database__Name
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_DB
+            - name: Chalker__Database__Username
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_USER
+            - name: Chalker__Database__Password
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: chalker
+          image: ghcr.io/jhoareaumarion/chalker:0.1.0@sha256:8f3a2310ad8023aaa36274c4acf9167acaa782db8996fc5be0763ade5efb960b
+          envFrom:
+            - configMapRef:
+                name: cm
+            - secretRef:
+                name: secrets
+          env:
+            - name: Chalker__Database__Host
+              value: "postgres"
+            - name: Chalker__Database__Name
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_DB
+            - name: Chalker__Database__Username
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_USER
+            - name: Chalker__Database__Password
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_PASSWORD
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 8081
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: management
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

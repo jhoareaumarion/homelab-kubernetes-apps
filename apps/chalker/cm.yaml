@@ -1,0 +1,13 @@
+# Chalker's settings: https://github.com/jhoareaumarion/chalker/blob/main/docs/reference/configuration.md
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cm
+  namespace: chalker
+data:
+  Chalker__PublicUrl: "https://chalker.hoareau-marion.eu"
+  Chalker__Auth__Authority: "https://auth.hoareau-marion.eu/realms/milkyway"
+  Chalker__Auth__ClientId: "chalker"
+  Chalker__Auth__RequiredGroup: "chalker-users"
+  # The Cilium gateway reaches the pods from each node's ingress address, inside the pod ranges.
+  Chalker__TrustedProxies: "10.0.0.0/22"

@@ -1,0 +1,14 @@
+# Port 8080 only: the management port 8081 (/healthz, /readyz) stays inside the pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: chalker
+  namespace: chalker
+spec:
+  selector:
+    app: chalker
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
