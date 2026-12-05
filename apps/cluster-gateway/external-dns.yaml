@@ -16,15 +16,11 @@ spec:
         fullnameOverride: external-dns
         logLevel: info
         
-        # Configure External-DNS to use the webhook provider locally
+        # The chart runs the OPNsense webhook as a sidecar: external-dns talks to it
+        # on localhost:8888, and its health server listens on 8080.
         provider:
           name: webhook
           webhook:
-            url: http://127.0.0.1:8080
-
-        # Inject the OPNsense webhook as a sidecar container
-        extraContainers:
-          - name: opnsense-webhook
             image:
               repository: ghcr.io/crutonjohn/external-dns-opnsense-webhook
               tag: main
@@ -41,9 +37,6 @@ spec:
                   secretKeyRef:
                     name: external-dns-opnsense-secret
                     key: api_secret
-            ports:
-              - containerPort: 8080
-                name: http
             livenessProbe:
               httpGet:
                 path: /healthz
