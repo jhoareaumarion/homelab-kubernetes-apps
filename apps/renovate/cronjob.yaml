@@ -12,8 +12,25 @@ spec:
       backoffLimit: 1
       template:
         spec:
+          # The 60 worker has the most free disk; the 50 workers kept hitting DiskPressure.
+          nodeSelector:
+            kubernetes.io/hostname: home-desk-r04-mer01-60-wkub-01
+          volumes:
+          # Renovate clones repos and caches under /tmp. Capping it means a runaway run
+          # gets this pod evicted instead of the node evicting its neighbours.
+          - name: tmp
+            emptyDir:
+              sizeLimit: 5Gi
           containers:
           - name: renovate
+            resources:
+              requests:
+                ephemeral-storage: 1Gi
+              limits:
+                ephemeral-storage: 6Gi
+            volumeMounts:
+            - name: tmp
+              mountPath: /tmp
             # The slim image: every enabled manager edits files and needs no tooling. The
             # full image (2.6 GB) filled the workers' disks when pulled on a new node.
             image: renovate/renovate:43
