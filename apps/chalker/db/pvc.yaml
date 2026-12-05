@@ -1,0 +1,13 @@
+# Chalker's database lives on NFS (owner's decision, jhoareaumarion/chalker#21). Backups: #24.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-pvc
+  namespace: chalker
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: nfs-client
