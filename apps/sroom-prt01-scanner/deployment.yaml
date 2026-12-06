@@ -5,6 +5,10 @@ metadata:
   namespace: sroom-prt01-scanner
 spec:
   replicas: 1
+  # hostNetwork: the new pod needs the same host ports on the only VLAN 60 node, so a
+  # rolling update can never schedule it while the old pod holds them. Stop the old one first.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: sroom-prt01-scanner
