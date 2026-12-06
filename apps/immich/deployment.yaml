@@ -17,7 +17,7 @@ spec:
         affected_vlan: "50"
       containers:
       - name: immich
-        image: ghcr.io/immich-app/immich-server:v3.3.1@sha256:db996e352359771c6a3db121a0ed8761516b22f727fc092a0f46dcfef82c1bc1
+        image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
         envFrom:
         - configMapRef:
             name: cm
