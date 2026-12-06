@@ -28,7 +28,7 @@ spec:
     # Source 2: OVH Webhook for cert-manager
     - repoURL: https://aureq.github.io/cert-manager-webhook-ovh/
       chart: cert-manager-webhook-ovh
-      targetRevision: "0.9.0"
+      targetRevision: "0.9.20"
       helm:
         releaseName: cm-webhook-ovh
         values: |
