@@ -17,6 +17,6 @@ spec:
           - home-desk-r04-mer01-60-wkub-01
   serviceAccountName: system-upgrade
   prepare:
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
   upgrade:
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
