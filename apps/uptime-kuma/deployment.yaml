@@ -5,6 +5,9 @@ metadata:
   namespace: uptime-kuma
 spec:
   replicas: 1
+  # Single writer on its volume: stop the old pod before the new one mounts it.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: uptime-kuma
