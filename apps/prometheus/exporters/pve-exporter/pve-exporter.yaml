@@ -56,6 +56,13 @@ spec:
           volumeMounts:
             - name: config-volume
               mountPath: /etc/pve
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
       volumes:
         - name: config-volume
           emptyDir: {}

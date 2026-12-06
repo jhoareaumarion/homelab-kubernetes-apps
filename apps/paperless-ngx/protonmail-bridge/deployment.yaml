@@ -29,6 +29,13 @@ spec:
           volumeMounts:
             - mountPath: "/root/"
               name: protonmail-data
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
       volumes: 
         - name: protonmail-data
           hostPath:

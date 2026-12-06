@@ -25,6 +25,13 @@ spec:
             mountPath: /app/data
           ports:
             - containerPort: 3001
+          resources:
+            requests:
+              cpu: 25m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
       volumes:
         - name: data
           persistentVolumeClaim:

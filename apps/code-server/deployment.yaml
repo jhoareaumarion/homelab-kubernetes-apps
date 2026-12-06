@@ -125,11 +125,11 @@ spec:
               mountPath: /home/coder/.kube
           resources:
             requests:
-              cpu: "100m"
-              memory: "1Gi"
+              cpu: 50m
+              memory: 256Mi
             limits:
-              cpu: "1000m"
-              memory: "2Gi"
+              cpu: 1
+              memory: 3Gi
       volumes:
         - name: config
           persistentVolumeClaim:

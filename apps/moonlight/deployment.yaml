@@ -31,6 +31,13 @@ spec:
           subPath: config.json
         - name: moonlight-nfs-storage
           mountPath: /app/server
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 1
+            memory: 512Mi
       volumes:
       - name: config-volume
         configMap:

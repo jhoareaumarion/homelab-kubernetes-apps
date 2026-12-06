@@ -99,6 +99,13 @@ spec:
               mountPath: /app/SparkyFitnessServer/backup
             - name: uploads
               mountPath: /app/SparkyFitnessServer/uploads
+          resources:
+            requests:
+              cpu: 25m
+              memory: 384Mi
+            limits:
+              cpu: 1
+              memory: 768Mi
       volumes:
         - name: backup
           persistentVolumeClaim:
