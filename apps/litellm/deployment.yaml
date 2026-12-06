@@ -52,6 +52,13 @@ spec:
             - name: config-volume
               mountPath: /app/config.yaml
               subPath: config.yaml
+          resources:
+            requests:
+              cpu: 50m
+              memory: 1280Mi
+            limits:
+              cpu: 1
+              memory: 2Gi
       volumes:
         - name: config-volume
           configMap:

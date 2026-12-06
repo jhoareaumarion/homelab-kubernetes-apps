@@ -53,6 +53,13 @@ spec:
               mountPath: /usr/src/paperless/export
             - name: consume
               mountPath: /usr/src/paperless/consume
+          resources:
+            requests:
+              cpu: 50m
+              memory: 768Mi
+            limits:
+              cpu: 1500m
+              memory: 2Gi
       volumes:
         - name: data
           persistentVolumeClaim:

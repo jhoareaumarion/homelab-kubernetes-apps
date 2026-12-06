@@ -40,6 +40,13 @@ spec:
             - name: ftp-script-override
               mountPath: /opt/brother/scanner/brscan-skey/script/sendtoftps.sh
               subPath: sendtoftps.sh
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 1
+              memory: 512Mi
       volumes:
         - name: ftp-script-override
           configMap:

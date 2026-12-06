@@ -76,11 +76,11 @@ spec:
           mountPath: /run
         resources:
           requests:
-            memory: "512Mi"
-            cpu: "250m"
+            cpu: 100m
+            memory: 256Mi
           limits:
-            memory: "2Gi"
-            cpu: "1500m"
+            cpu: 1
+            memory: 1Gi
       volumes:
       - name: config
         persistentVolumeClaim:

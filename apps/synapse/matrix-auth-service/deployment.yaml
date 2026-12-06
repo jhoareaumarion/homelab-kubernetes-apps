@@ -28,6 +28,13 @@ spec:
         - name: config
           mountPath: /etc/mas/config.yaml
           subPath: config.yaml
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
       volumes:
       - name: config
         secret:

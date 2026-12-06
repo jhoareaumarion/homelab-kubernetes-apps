@@ -47,6 +47,13 @@ spec:
         - name: signing-key-volume
           mountPath: /etc/synapse/signing.key
           subPath: signing.key
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 1
+            memory: 1Gi
       volumes:
       - name: data
         persistentVolumeClaim:

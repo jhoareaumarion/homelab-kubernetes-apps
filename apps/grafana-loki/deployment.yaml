@@ -29,6 +29,13 @@ spec:
               mountPath: /etc/loki
             - name: storage
               mountPath: /loki
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 1
+              memory: 1Gi
       volumes:
         - name: config
           configMap:
