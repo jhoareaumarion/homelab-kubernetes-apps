@@ -50,7 +50,7 @@ spec:
               mountPath: /etc/pve
       containers:
         - name: pve-exporter
-          image: prompve/prometheus-pve-exporter:3.9.0@sha256:78a58df7a31c9fbee94962cd06422672668529de6421892df9aed4b6cee0757f
+          image: prompve/prometheus-pve-exporter:3.12.0@sha256:e49466559449074596e762dd09c9a76c9be9b6a1ffacf7bc8ceb827169cb180e
           args:
             - "--config.file=/etc/pve/pve.yml"
           volumeMounts:
