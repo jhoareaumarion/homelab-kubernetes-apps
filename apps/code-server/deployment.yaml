@@ -129,7 +129,7 @@ spec:
               memory: 256Mi
             limits:
               cpu: 1
-              memory: 2Gi
+              memory: 3Gi
       volumes:
         - name: config
           persistentVolumeClaim:

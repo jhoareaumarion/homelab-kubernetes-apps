@@ -26,11 +26,11 @@ spec:
               name: config-map
         resources:
           requests:
-            cpu: 100m
-            memory: 640Mi
-          limits:
-            cpu: 1
+            cpu: 250m
             memory: 1Gi
+          limits:
+            cpu: 1500m
+            memory: 1536Mi
         ports:
         - name: http
           containerPort: 8080

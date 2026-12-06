@@ -35,7 +35,7 @@ spec:
               memory: 64Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 1Gi
       volumes: 
         - name: protonmail-data
           hostPath:

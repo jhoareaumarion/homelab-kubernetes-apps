@@ -58,7 +58,7 @@ spec:
               memory: 1280Mi
             limits:
               cpu: 1
-              memory: 2Gi
+              memory: 3Gi
       volumes:
         - name: config-volume
           configMap:
