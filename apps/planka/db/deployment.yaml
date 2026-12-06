@@ -5,6 +5,9 @@ metadata:
   namespace: planka
 spec:
   replicas: 1
+  # Never two PostgreSQL servers on the same data directory, even during a rollout.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: postgres
@@ -15,6 +18,7 @@ spec:
     spec:
       nodeSelector:
         affected_vlan: "50"
+      terminationGracePeriodSeconds: 60
       containers:
         - name: postgres
           image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
@@ -40,16 +44,6 @@ spec:
           volumeMounts:
             - mountPath: /var/lib/postgresql/data
               name: db-data
-          readinessProbe:
-            exec:
-              command: ["pg_isready", "-U", "postgres", "-d", "planka"]
-            initialDelaySeconds: 5
-            periodSeconds: 10
-          livenessProbe:
-            exec:
-              command: ["pg_isready", "-U", "postgres", "-d", "planka"]
-            initialDelaySeconds: 10
-            periodSeconds: 10
           resources:
             requests:
               cpu: 100m
@@ -57,6 +51,24 @@ spec:
             limits:
               cpu: 1000m
               memory: 1Gi
+          # On NFS, initdb and crash recovery can take minutes: liveness only applies once this has passed.
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
       volumes:
         - name: db-data
           persistentVolumeClaim:
