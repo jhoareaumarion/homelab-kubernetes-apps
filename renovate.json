@@ -12,9 +12,14 @@
     "custom.regex"
   ],
   "kubernetes": {
-  "managerFilePatterns": [
-    "/(^|/)deployment\\.yaml$/"
-  ]
+    "managerFilePatterns": [
+      "/^apps/.+\\.yaml$/"
+    ]
+  },
+  "argocd": {
+    "managerFilePatterns": [
+      "/^apps/.+\\.yaml$/"
+    ]
   },
   "helm-values": {
     "managerFilePatterns": [
@@ -33,6 +38,18 @@
       ],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "k3s-io/k3s"
+    },
+    {
+      "customType": "regex",
+      "description": "Remote manifests pinned by release tag in kustomization.yaml",
+      "managerFilePatterns": [
+        "/(^|/)kustomization\\.yaml$/"
+      ],
+      "matchStrings": [
+        "https://github\\.com/(?<depName>[^/\\s]+/[^/\\s]+)/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/",
+        "https://raw\\.githubusercontent\\.com/(?<depName>[^/\\s]+/[^/\\s]+)/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/manifests/"
+      ],
+      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
@@ -44,7 +61,9 @@
       "automerge": false
     },
     {
-      "matchPackageNames": ["codercom/code-server"],
+      "matchPackageNames": [
+        "codercom/code-server"
+      ],
       "allowedVersions": "4.x"
     }
   ]
