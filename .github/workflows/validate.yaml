@@ -1,0 +1,89 @@
+name: Validate
+
+# Checks every PR before it can merge, which ArgoCD then deploys. Renovate only
+# automerges a PR once all of these checks pass (platformAutomerge is off).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  renovate-config:
+    name: Renovate config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate renovate.json
+        run: npx --yes --package renovate@43 -- renovate-config-validator --strict renovate.json
+
+  manifests:
+    name: Manifests (render + kubeconform)
+    runs-on: ubuntu-latest
+    env:
+      KUBECONFORM_VERSION: v0.8.0
+      KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - uses: azure/setup-helm@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSfLo /tmp/kubeconform.tgz \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  /tmp/kubeconform.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/kubeconform.tgz -C /usr/local/bin kubeconform
+      - name: Render and validate
+        run: python .github/ci/validate_manifests.py
+
+  smoke-plan:
+    name: Smoke test plan
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - id: plan
+        name: Pick the apps this PR touches
+        run: python .github/ci/smoke.py plan "${{ github.event.pull_request.base.sha }}" | tee -a "$GITHUB_OUTPUT"
+
+  smoke:
+    name: Smoke (${{ matrix.app }})
+    needs: smoke-plan
+    if: needs.smoke-plan.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        app: ${{ fromJSON(needs.smoke-plan.outputs.apps) }}
+    steps:
+      - name: Free disk space for large images
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: smoke
+      - name: Deploy ${{ matrix.app }} and wait until Ready
+        run: python .github/ci/smoke.py run "${{ matrix.app }}"

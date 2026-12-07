@@ -4,6 +4,12 @@
     "config:recommended",
     ":dependencyDashboard"
   ],
+  "timezone": "Europe/Paris",
+  "automergeType": "pr",
+  "platformAutomerge": false,
+  "automergeSchedule": [
+    "* 9-20 * * *"
+  ],
   "enabledManagers": [
     "kubernetes",
     "dockerfile",
@@ -57,14 +63,74 @@
       "matchDatasources": [
         "docker"
       ],
-      "pinDigests": true,
-      "automerge": false
+      "pinDigests": true
     },
     {
       "matchPackageNames": [
         "codercom/code-server"
       ],
       "allowedVersions": "4.x"
+    },
+    {
+      "description": "Automerge patch and digest updates of stable (>= 1.0) versions once they are 3 days old",
+      "matchUpdateTypes": [
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "matchCurrentVersion": "!/^v?0\\./",
+      "minimumReleaseAge": "3 days",
+      "automerge": true
+    },
+    {
+      "description": "Automerge minor updates of stable (>= 1.0) versions once they are 7 days old",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "matchCurrentVersion": "!/^v?0\\./",
+      "minimumReleaseAge": "7 days",
+      "automerge": true
+    },
+    {
+      "description": "GHCR, Quay and lscr.io publish no release dates, so their updates cannot be aged: open a PR, never automerge",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "/^ghcr\\.io//",
+        "/^quay\\.io//",
+        "/^lscr\\.io//"
+      ],
+      "minimumReleaseAge": null,
+      "automerge": false
+    },
+    {
+      "description": "Never automerge databases: a revert does not undo a data migration",
+      "matchPackageNames": [
+        "/postgres/",
+        "/redis/",
+        "/valkey/",
+        "/mariadb/",
+        "/mysql/",
+        "/mongo/",
+        "matrixdotorg/synapse"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Never automerge cluster-critical components: networking, certificates, secrets, storage and k3s itself",
+      "matchDepNames": [
+        "cilium",
+        "cert-manager",
+        "cert-manager-webhook-ovh",
+        "sealed-secrets",
+        "nfs-subdir-external-provisioner",
+        "k3s-io/k3s",
+        "rancher/k3s-upgrade",
+        "rancher/system-upgrade-controller"
+      ],
+      "automerge": false
     }
   ]
 }

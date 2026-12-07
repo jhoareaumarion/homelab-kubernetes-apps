@@ -1,0 +1,37 @@
+# Fake but well-formed values for secret keys whose format an app checks at startup.
+# Keys not listed here get the placeholder "ci-placeholder". Passwords that two pods
+# share (app and its database) can keep the placeholder: both sides read the same key.
+# Format: <app>: { <Kind>/<name>: { <key>: <value> } }
+
+keycloak:
+  Secret/secrets:
+    KC_DB: postgres
+    KC_DB_URL: jdbc:postgresql://postgres.keycloak.svc.cluster.local:5432/keycloak?user=keycloak
+    KC_DB_PASSWORD: ci-placeholder
+    KC_BOOTSTRAP_ADMIN_USERNAME: admin
+
+planka:
+  # DATABASE_URL in deployment.yaml hardcodes user and database "planka".
+  Secret/db-secrets:
+    POSTGRES_USER: planka
+    POSTGRES_DB: planka
+
+paperless-ngx:
+  Secret/paperless-ngx-secrets:
+    PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+    PAPERLESS_SOCIALACCOUNT_PROVIDERS: '{"openid_connect": {"APPS": []}}'
+
+sparky-fitness:
+  Secret/sparky-fitness-secrets:
+    SPARKY_FITNESS_API_ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+    BETTER_AUTH_SECRET: 0000000000000000000000000000000000000000000000000000000000000000
+    SPARKY_FITNESS_ADMIN_EMAIL: admin@example.invalid
+    SPARKY_FITNESS_EMAIL_USER: admin@example.invalid
+    SPARKY_FITNESS_OIDC_ISSUER_URL: https://auth.example.invalid
+    SPARKY_FITNESS_APP_DB_USER: sparky_app
+
+trek:
+  Secret/secrets:
+    OIDC_ISSUER: https://auth.example.invalid
+    ADMIN_EMAIL: admin@example.invalid
+    ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
