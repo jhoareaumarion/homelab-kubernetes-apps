@@ -1,0 +1,4 @@
+# Apps the kind smoke test cannot run, with the reason. They still get the static
+# kubeconform validation; their Renovate PRs just carry no smoke-test check.
+# Format: <ArgoCD Application name>: <why it cannot run in a throwaway cluster>
+{}
