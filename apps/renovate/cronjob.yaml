@@ -33,7 +33,7 @@ spec:
               mountPath: /tmp
             # The slim image: every enabled manager edits files and needs no tooling. The
             # full image (2.6 GB) filled the workers' disks when pulled on a new node.
-            image: renovate/renovate:45@sha256:036709d766e66f91e64e20dceea946bcdfc80db3236c19efadaa3ff4cfb40194
+            image: renovate/renovate:45@sha256:b67ab160f2a7644924de421240ab488f04d827b8fd2ebe56b5c0043755026bf4
             env:
             - name: LOG_LEVEL
               value: debug
