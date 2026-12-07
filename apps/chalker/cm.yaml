@@ -9,5 +9,7 @@ data:
   Chalker__Auth__Authority: "https://auth.hoareau-marion.eu/realms/milkyway"
   Chalker__Auth__ClientId: "chalker"
   Chalker__Auth__RequiredGroup: "chalker-users"
+  # Absolute lifetime of a sign-in (d.hh:mm:ss); the default is 24 hours.
+  Chalker__Auth__SessionLifetime: "30.00:00:00"
   # The Cilium gateway reaches the pods from each node's ingress address, inside the pod ranges.
   Chalker__TrustedProxies: "10.0.0.0/22"
