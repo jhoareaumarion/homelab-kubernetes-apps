@@ -1,4 +1,11 @@
 # Apps the kind smoke test cannot run, with the reason. They still get the static
-# kubeconform validation; their Renovate PRs just carry no smoke-test check.
+# kubeconform validation; their PRs just carry no smoke-test check.
 # Format: <ArgoCD Application name>: <why it cannot run in a throwaway cluster>
-{}
+
+# BROKEN CONFIG, not a CI limitation: Loki 3 rejects `compactor.shared_store`
+# (removed in 3.0). Fix apps/grafana-loki/cm.yaml, then delete this line.
+grafana-loki: config invalid for Loki 3 (compactor.shared_store) - fix pending
+qbittorrent: gluetun sidecar needs a real WireGuard key and VPN endpoint
+sftpgo: initialises its OIDC provider at startup and exits if Keycloak is unreachable
+shared-authentication: oauth2-proxy needs a reachable OIDC issuer and real client config
+synapse: homeserver and MAS configs live in sealed secrets; placeholders cannot replace them

@@ -13,8 +13,10 @@ node labels, so manifests are adapted before they are applied:
   * Certificates become self-signed TLS Secrets;
   * Secrets and ConfigMaps referenced but not defined get placeholder versions;
   * PVCs use kind's default storage class, PVs are dropped;
-  * nfs/hostPath volumes become emptyDir; node selection and resources are removed;
-  * any other kind (routes, CRDs, Applications...) is dropped.
+  * nfs volumes become emptyDir; node selection and resources are removed;
+  * any other kind (routes, CRDs, Applications...) is dropped;
+  * smoke-fixtures.yaml then sets well-formed fake values where an app validates
+    the format of a secret (a database URL, a key length...).
 The test passes when every Deployment, StatefulSet and DaemonSet rolls out and all
 its pods are still Ready a little later.
 """
@@ -33,6 +35,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "apps"
 SKIP_FILE = ROOT / ".github" / "ci" / "smoke-skip.yaml"
+FIXTURES_FILE = ROOT / ".github" / "ci" / "smoke-fixtures.yaml"
 THIS_REPO = "homelab-kubernetes-apps"
 # Changing the test itself re-tests every app.
 HARNESS = (".github/ci/", ".github/workflows/validate.yaml")
@@ -143,9 +146,8 @@ def scrub_pod(ps: dict) -> None:
         for port in c.get("ports", []) or []:
             port.pop("hostPort", None)
     for v in ps.get("volumes", []) or []:
-        if "nfs" in v or "hostPath" in v:
-            for k in ("nfs", "hostPath"):
-                v.pop(k, None)
+        if "nfs" in v:  # hostPath is kept: the kind node creates missing paths
+            del v["nfs"]
             v["emptyDir"] = {}
 
 
@@ -260,6 +262,17 @@ def adapt(app: App) -> tuple[list[dict], list[str]]:
                     other = obj.get("data" if kind == "Secret" else "binaryData") or {}
                     if key not in bucket and key not in other:
                         bucket[key] = PLACEHOLDER
+
+    fixtures = (yaml.safe_load(FIXTURES_FILE.read_text()) or {}) if FIXTURES_FILE.exists() else {}
+    for ref, values in (fixtures.get(app.name) or {}).items():
+        kind, name = ref.split("/", 1)
+        targets = [d for d in out if d["kind"] == kind and d["metadata"]["name"] == name]
+        if not targets:
+            raise SystemExit(f"smoke-fixtures.yaml: {app.name} has no {ref}")
+        for d in targets:
+            field = "stringData" if kind == "Secret" else "data"
+            d.setdefault(field, {}).update({k: str(v) for k, v in values.items()})
+            print(f"fixture {ref}: " + ", ".join(values))
 
     namespaces = {d["metadata"]["namespace"] for d in out if d["kind"] not in CLUSTER_SCOPED}
     have = {d["metadata"]["name"] for d in out if d["kind"] == "Namespace"}
