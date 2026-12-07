@@ -52,9 +52,8 @@ def fail(what: str, detail: str) -> None:
     print(f"::error title={what}::{detail.strip()[-2000:]}".replace("\n", "%0A"), flush=True)
 
 
-def kubeconform(label: str, files: list[Path] | None = None, stdin: str | None = None,
-                strict: bool = True) -> None:
-    cmd = [a for a in KUBECONFORM if strict or a != "-strict"]
+def kubeconform(label: str, files: list[Path] | None = None, stdin: str | None = None) -> None:
+    cmd = list(KUBECONFORM)
     if files is not None:
         cmd += [str(f) for f in files]
     res = subprocess.run(cmd, input=stdin, text=True, capture_output=True)
@@ -174,14 +173,16 @@ def main() -> int:
             continue
         plain.append(p)
     # kubeseal writes `creationTimestamp: null` into every template, which the
-    # SealedSecret schema does not allow: validate those files without -strict.
+    # SealedSecret schema does not allow: validate copies without that line.
     sealed = [p for p in plain if re.search(r"^kind:\s*SealedSecret\s*$", p.read_text(), re.M)]
     plain = [p for p in plain if p not in sealed]
     group(f"plain manifests ({len(plain)} files)")
     kubeconform("plain manifests", files=plain)
     endgroup()
-    group(f"SealedSecrets ({len(sealed)} files, non-strict)")
-    kubeconform("SealedSecrets", files=sealed, strict=False)
+    group(f"SealedSecrets ({len(sealed)} files, creationTimestamp: null removed)")
+    stream = "".join("---\n" + re.sub(r"^\s*creationTimestamp:\s*null\s*\n", "", p.read_text(), flags=re.M)
+                     for p in sealed)
+    kubeconform("SealedSecrets", stdin=stream)
     endgroup()
 
     if failures:
