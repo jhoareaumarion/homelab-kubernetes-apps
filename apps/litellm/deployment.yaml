@@ -17,7 +17,7 @@ spec:
         affected_vlan: "50"
       containers:
         - name: litellm
-          image: ghcr.io/berriai/litellm:1.112.2@sha256:3c608333c550304e7fbfa2bcfc0cb9d6a901bba99d9b797d0ea1e3dcb268ed6f
+          image: ghcr.io/berriai/litellm:1.113.3@sha256:64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb
           ports:
             - containerPort: 4000
           env:
