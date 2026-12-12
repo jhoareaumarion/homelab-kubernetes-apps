@@ -15,7 +15,7 @@ spec:
     spec:
       initContainers:
       - name: init-workspace
-        image: ghcr.io/jhoareaumarion/homelab-kubernetes-apps/code-server:0.1.0
+        image: ghcr.io/jhoareaumarion/homelab-kubernetes-apps/code-server:0.1.0@sha256:7e09d750d69b244ecf4bbf9bc00bb9d8dcbee6fce987369619202d9224f80007
         securityContext:
           runAsUser: 0
         env:
@@ -85,7 +85,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: code-server
-          image: ghcr.io/jhoareaumarion/homelab-kubernetes-apps/code-server:0.1.0
+          image: ghcr.io/jhoareaumarion/homelab-kubernetes-apps/code-server:0.1.0@sha256:7e09d750d69b244ecf4bbf9bc00bb9d8dcbee6fce987369619202d9224f80007
           args: ["--bind-addr", "0.0.0.0:8080", "/home/coder/workspace"]
           ports:
             - containerPort: 8080
