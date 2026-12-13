@@ -1,0 +1,74 @@
+# Deploys a new chalker release. Triggered by the `deploy` job of jhoareaumarion/chalker's CI once
+# the image is tested and pushed. Renovate ignores this image (see renovate.json).
+# Needs "Allow GitHub Actions to create and approve pull requests" in this repository's settings.
+name: Bump chalker
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Chalker version, e.g. 1.2.3
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-chalker
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Update the image and merge
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a version: $VERSION"; exit 1; }
+          image=ghcr.io/jhoareaumarion/chalker
+          file=apps/chalker/deployment.yaml
+
+          # Re-running an old CI run must not downgrade.
+          current=$(grep -oP "$image:\K[0-9]+\.[0-9]+\.[0-9]+" "$file" | head -1)
+          if [ "$(printf '%s\n' "$current" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
+            echo "::notice::$current is deployed, not going back to $VERSION"
+            exit 0
+          fi
+
+          # The digest comes from the registry, not from the caller.
+          digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+
+          # Both the migrate init container and the web container.
+          sed -i -E "s#($image):[^[:space:]]+#\1:$VERSION@$digest#g" "$file"
+          if git diff --quiet; then
+            echo "::notice::$VERSION is already deployed"
+            exit 0
+          fi
+
+          branch="deploy/chalker-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "chore(chalker): deploy $VERSION"
+          git push --force origin "$branch"
+
+          # A re-run after a failed merge finds the pull request already open.
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$branch" --base main \
+              --title "chore(chalker): deploy $VERSION" --body "Image digest: \`$digest\`"
+          fi
+
+          # GitHub may need a few seconds to work out that a new pull request is mergeable.
+          for attempt in 1 2 3 4 5; do
+            gh pr merge "$branch" --squash --delete-branch && exit 0
+            sleep 5
+          done
+          exit 1

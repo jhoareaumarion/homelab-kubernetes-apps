@@ -65,6 +65,13 @@
         "codercom/code-server"
       ],
       "allowedVersions": "4.x"
+    },
+    {
+      "description": "Deployed by .github/workflows/bump-chalker.yml",
+      "matchPackageNames": [
+        "ghcr.io/jhoareaumarion/chalker"
+      ],
+      "enabled": false
     }
   ]
 }
