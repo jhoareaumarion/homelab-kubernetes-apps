@@ -1,11 +1,11 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  # /api/webhook is public and has no rate limit (default: 50 MB).
-  webhook.maxPayloadSizeMB: "5"
   name: argocd-cm
   namespace: argocd
 data:
+  # /api/webhook is public and has no rate limit (default: 50 MB).
+  webhook.maxPayloadSizeMB: "5"
   resource.customizations.ignoreResourceUpdates.ConfigMap: |
     jqPathExpressions:
       # Ignore the cluster-autoscaler status
