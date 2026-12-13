@@ -1,0 +1,25 @@
+# The only part of Argo CD reachable from the Internet: GitHub push events, so a merge
+# is synced at once instead of at the next poll. The UI and the API stay on the
+# management gateway (route.yaml).
+# The public DNS record (OVH) is managed by hand.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd-webhook-route
+  namespace: argocd
+spec:
+  hostnames:
+    - argocd-webhook.hoareau-marion.eu
+  parentRefs:
+    - name: ingress-gateway
+      namespace: cluster-gateway
+      sectionName: argocd-webhook-https
+  rules:
+    - matches:
+        - method: POST
+          path:
+            type: Exact
+            value: /api/webhook
+      backendRefs:
+        - name: argocd-server
+          port: 80
