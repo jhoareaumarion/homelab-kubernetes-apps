@@ -55,6 +55,9 @@ spec:
           - hoareau-marion.eu
           
         registry: "noop"
+
+        # Required by the chart. Records are created and updated, never deleted.
+        policy: upsert-only
        
   destination:
     server: https://kubernetes.default.svc
