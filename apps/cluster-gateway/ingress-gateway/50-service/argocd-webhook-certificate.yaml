@@ -1,0 +1,15 @@
+# Here and not in apps/argocd: that kustomization forces every resource into the argocd namespace.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-webhook-hoareau-marion-eu-tls
+  namespace: cluster-gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  secretName: argocd-webhook-hoareau-marion-eu-tls
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+  dnsNames:
+    - argocd-webhook.hoareau-marion.eu

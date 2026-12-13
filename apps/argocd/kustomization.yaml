@@ -8,8 +8,14 @@ resources:
   - https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
   - route.yaml
   - certificate.yaml
+  - webhook-route.yaml
+  - secrets.sealed.yaml
 patches:
   - path: argocd-cm.yaml
     target:
       kind: ConfigMap
       name: argocd-cm
+  - path: argocd-secret.yaml
+    target:
+      kind: Secret
+      name: argocd-secret
