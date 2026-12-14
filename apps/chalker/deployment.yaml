@@ -31,7 +31,7 @@ spec:
       # becomes ready and the previous one keeps serving.
       initContainers:
         - name: migrate
-          image: ghcr.io/jhoareaumarion/chalker:0.75.1@sha256:dbdccc4b148a403fa75566caf240e5879edaa29b9faea61eebffd9b89449e231
+          image: ghcr.io/jhoareaumarion/chalker:0.75.2@sha256:bacb615f679bd80e7b772766f36215cbfeb6515c74cb171a909d1a5eef5d349a
           args: ["migrate"]
           env:
             - name: Chalker__Database__Host
@@ -68,7 +68,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: chalker
-          image: ghcr.io/jhoareaumarion/chalker:0.75.1@sha256:dbdccc4b148a403fa75566caf240e5879edaa29b9faea61eebffd9b89449e231
+          image: ghcr.io/jhoareaumarion/chalker:0.75.2@sha256:bacb615f679bd80e7b772766f36215cbfeb6515c74cb171a909d1a5eef5d349a
           envFrom:
             - configMapRef:
                 name: cm
