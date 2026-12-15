@@ -16,7 +16,6 @@ data:
         user_allowed_roles:
           - proxy_admin
           - internal_user
-          - photo_reader
         admin_jwt_scope: "proxy_admin"
         enforce_rbac: true
     role_permissions:
@@ -28,10 +27,6 @@ data:
       - role: internal_user
         models:
           - ornith-1.5-9b
-      # Chalker's service account (Keycloak client chalker-photo): reads a photo of the whiteboard, nothing else.
-      - role: photo_reader
-        models:
-          - gemini-flash
 
     environment_variables:
       JWT_PUBLIC_KEY_URL: "https://auth.hoareau-marion.eu/realms/milkyway/protocol/openid-connect/certs"
