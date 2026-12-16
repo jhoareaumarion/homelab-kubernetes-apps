@@ -49,7 +49,7 @@ data:
       # Chalker's whiteboard photos (chalker ADR 0041): a Mistral vision model, free Experiment plan.
       - model_name: board-reader
         litellm_params:
-          model: mistral/mistral-medium-2508
+          model: mistral/mistral-medium-2604
           api_key: os.environ/MISTRAL_API_KEY
           timeout: 45
       - model_name: ornith-1.5-9b      
