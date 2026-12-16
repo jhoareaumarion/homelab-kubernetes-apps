@@ -13,6 +13,10 @@ data:
   Chalker__Auth__SessionLifetime: "30.00:00:00"
   # The Cilium gateway reaches the pods from each node's ingress address, inside the pod ranges.
   Chalker__TrustedProxies: "10.0.0.0/22"
-  # Photo of the whiteboard (ADR 0041): read by gemini-flash through LiteLLM, with a virtual key limited to that model
-  # (the secret Chalker__PhotoReading__ApiKey is in secrets.sealed.yaml).
+  # Photo of the whiteboard (ADR 0041): read by board-reader (Mistral) through LiteLLM, with a virtual key limited to
+  # that model (the secret Chalker__PhotoReading__ApiKey is in secrets.sealed.yaml). Mistral Medium is not a reasoning
+  # model (no reasoning_effort) and reads images up to 1540 px.
   Chalker__PhotoReading__BaseUrl: "http://litellm.litellm.svc.cluster.local:4000"
+  Chalker__PhotoReading__Model: "board-reader"
+  Chalker__PhotoReading__ReasoningEffort: "off"
+  Chalker__PhotoReading__MaxImageSide: "1540"
