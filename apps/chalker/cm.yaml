@@ -17,6 +17,8 @@ data:
   # that model (the secret Chalker__PhotoReading__ApiKey is in secrets.sealed.yaml). Mistral Medium is not a reasoning
   # model (no reasoning_effort) and reads images up to 1540 px.
   Chalker__PhotoReading__BaseUrl: "http://litellm.litellm.svc.cluster.local:4000"
+  # Off while board-reader moves to a model that works (#468; chalker#535). Set "true" to turn it back on.
+  Chalker__PhotoReading__Enabled: "false"
   Chalker__PhotoReading__Model: "board-reader"
   Chalker__PhotoReading__ReasoningEffort: "off"
   Chalker__PhotoReading__MaxImageSide: "1540"
