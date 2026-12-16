@@ -23,6 +23,7 @@ data:
         models:
           - gemini-pro
           - gemini-flash
+          - board-reader
           - ornith-1.5-9b
       - role: internal_user
         models:
@@ -45,6 +46,12 @@ data:
         litellm_params:
           model: gemini/gemini-3.8-flash
           api_key: os.environ/GEMINI_API_KEY
+      # Chalker's whiteboard photos (chalker ADR 0041): a Mistral vision model, free Experiment plan.
+      - model_name: board-reader
+        litellm_params:
+          model: mistral/mistral-medium-2508
+          api_key: os.environ/MISTRAL_API_KEY
+          timeout: 45
       - model_name: ornith-1.5-9b      
         model_info:
           max_input_tokens: 20000
