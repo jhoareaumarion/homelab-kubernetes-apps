@@ -269,9 +269,12 @@ def adapt(app: App) -> tuple[list[dict], list[str]]:
         targets = [d for d in out if d["kind"] == kind and d["metadata"]["name"] == name]
         if not targets:
             raise SystemExit(f"smoke-fixtures.yaml: {app.name} has no {ref}")
+        bad = [k for k, v in values.items() if not isinstance(v, str)]
+        if bad:
+            raise SystemExit(f"smoke-fixtures.yaml: {app.name} {ref}: quote {', '.join(bad)}")
         for d in targets:
             field = "stringData" if kind == "Secret" else "data"
-            d.setdefault(field, {}).update({k: str(v) for k, v in values.items()})
+            d.setdefault(field, {}).update(values)
             print(f"fixture {ref}: " + ", ".join(values))
 
     namespaces = {d["metadata"]["namespace"] for d in out if d["kind"] not in CLUSTER_SCOPED}
