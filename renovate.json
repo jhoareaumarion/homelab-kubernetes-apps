@@ -131,6 +131,13 @@
         "rancher/system-upgrade-controller"
       ],
       "automerge": false
+    },
+    {
+      "description": "Deployed by .github/workflows/bump-chalker.yml",
+      "matchPackageNames": [
+        "ghcr.io/jhoareaumarion/chalker"
+      ],
+      "enabled": false
     }
   ]
 }
