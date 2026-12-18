@@ -17,6 +17,6 @@ spec:
             set:
               - name: "X-Forwarded-Proto"
                 value: "https"
-    - backendRefs:
+      backendRefs:
         - name: litellm
           port: 4000
