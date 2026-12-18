@@ -1,0 +1,9 @@
+# The age PUBLIC key the backups are encrypted to. Public: safe to commit.
+# Create the key pair on your own machine (see README.md) and never commit the private key.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: age-recipient
+  namespace: k3s-backup
+data:
+  AGE_RECIPIENT: "age1zyfxv6mqf9l494xathsm3xjf0rfn3mggl0zc0rms3l9erg0paphs8eqjmu"

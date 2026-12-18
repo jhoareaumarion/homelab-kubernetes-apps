@@ -1,0 +1,167 @@
+# Nightly backup of the k3s server state to the NAS. Setup and restore: README.md.
+#
+# Three steps, so that each one sees only what it needs:
+#   collect  reads the server's files, writes a plain archive to the node's disk
+#   encrypt  encrypts that archive with age
+#   publish  sees only the encrypted file and the NAS volume
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: k3s-backup
+  namespace: k3s-backup
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  # A failed run stays visible as a failed Job.
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # The only server: its files exist nowhere else.
+          nodeSelector:
+            kubernetes.io/hostname: home-desk-r04-mer01-20-mkub-01
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: collect
+              image: docker.io/library/python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
+              command: ["python", "-u", "/scripts/collect.py"]
+              env:
+                - name: AGE_RECIPIENT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: age-recipient
+                      key: AGE_RECIPIENT
+                - name: NODE_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: spec.nodeName
+              # root owns the server's files, so root needs no capability to read them.
+              securityContext: &root
+                runAsUser: 0
+                runAsGroup: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources: &resources
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                # Read-only is enough for a database in WAL mode: k3s keeps the -wal and -shm
+                # files open, and SQLite can read through them without writing.
+                - name: db
+                  mountPath: /server/db
+                  readOnly: true
+                - name: tls
+                  mountPath: /server/tls
+                  readOnly: true
+                - name: cred
+                  mountPath: /server/cred
+                  readOnly: true
+                - name: token
+                  mountPath: /server/token
+                  readOnly: true
+                - name: scratch
+                  mountPath: /scratch
+            - name: encrypt
+              # A community image: the age project publishes none. It holds only the age binaries.
+              image: docker.io/jauderho/age:v1.4.0@sha256:f9b3eb5235468768e7c1c52eea48d92975b549e1386a56d45fa2f1a68897c33b
+              command:
+                - /usr/local/bin/age
+                - --encrypt
+                - --recipient=$(AGE_RECIPIENT)
+                - --output=/encrypted/archive.tar.gz.age
+                - /scratch/archive.tar.gz
+              env:
+                - name: AGE_RECIPIENT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: age-recipient
+                      key: AGE_RECIPIENT
+              securityContext: *root
+              resources: *resources
+              volumeMounts:
+                - name: scratch
+                  mountPath: /scratch
+                  readOnly: true
+                - name: encrypted
+                  mountPath: /encrypted
+          containers:
+            - name: publish
+              image: docker.io/library/python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
+              command: ["python", "-u", "/scripts/publish.py"]
+              env:
+                # Optional: see "Uptime Kuma" in README.md.
+                - name: KUMA_PUSH_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: kuma-push
+                      key: url
+                      optional: true
+              # Not root, as Chalker's dumps: NFS root squash does not matter.
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 999
+                runAsGroup: 999
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources: *resources
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: encrypted
+                  mountPath: /encrypted
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: scripts
+              configMap:
+                name: scripts
+            - name: db
+              hostPath:
+                path: /var/lib/rancher/k3s/server/db
+                type: Directory
+            - name: tls
+              hostPath:
+                path: /var/lib/rancher/k3s/server/tls
+                type: Directory
+            - name: cred
+              hostPath:
+                path: /var/lib/rancher/k3s/server/cred
+                type: Directory
+            - name: token
+              hostPath:
+                path: /var/lib/rancher/k3s/server/token
+                type: File
+            # On the node's disk, deleted with the pod: the plain archive never reaches the NAS.
+            - name: scratch
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: encrypted
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups

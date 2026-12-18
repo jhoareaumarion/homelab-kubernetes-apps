@@ -140,6 +140,13 @@
       "automerge": false
     },
     {
+      "description": "Never automerge the community image that reads the k3s server's keys before encrypting them",
+      "matchPackageNames": [
+        "/(^|/)jauderho/age$/"
+      ],
+      "automerge": false
+    },
+    {
       "description": "Deployed by .github/workflows/bump-chalker.yml",
       "matchPackageNames": [
         "ghcr.io/jhoareaumarion/chalker"

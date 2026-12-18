@@ -1,0 +1,17 @@
+# Encrypted k3s backups, on the NAS. Mounted by the backup job only.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+  namespace: k3s-backup
+  annotations:
+    # Argo CD must never delete the backups, neither when this file goes away nor with the app.
+    # If the claim is deleted by hand, nfs-client (archiveOnDelete) renames the folder on the NAS.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: nfs-client

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k3s-backup
+  labels:
+    # The backup job needs a hostPath, which the stricter levels refuse.
+    pod-security.kubernetes.io/enforce: privileged
