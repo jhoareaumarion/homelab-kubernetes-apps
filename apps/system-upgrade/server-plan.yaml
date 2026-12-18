@@ -12,4 +12,4 @@ spec:
       kubernetes.io/hostname: home-desk-r04-mer01-20-mkub-01
   serviceAccountName: system-upgrade
   upgrade:
-    image: rancher/k3s-upgrade@sha256:e8c906d70d9b6a6cca440e939806daad76f5ff7324fd9615592372a6c5e65645
+    image: rancher/k3s-upgrade@sha256:812332366a91e590e3ecd8ee9be179c5be8e22f15f8cba708c2d45f88249edd4
