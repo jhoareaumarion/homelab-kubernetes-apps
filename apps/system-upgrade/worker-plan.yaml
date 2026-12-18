@@ -6,7 +6,7 @@ metadata:
 spec:
   concurrency: 1 
   cordon: true
-  version: v1.37.3+k3s1
+  version: v1.35.12+k3s1
   nodeSelector:
     matchExpressions:
       - key: kubernetes.io/hostname
@@ -17,6 +17,9 @@ spec:
           - home-desk-r04-mer01-60-wkub-01
   serviceAccountName: system-upgrade
   prepare:
-    image: rancher/k3s-upgrade@sha256:e8c906d70d9b6a6cca440e939806daad76f5ff7324fd9615592372a6c5e65645
+    # Wait until the control plane runs this version
+    image: rancher/k3s-upgrade
+    args: ["prepare", "k3s-server-plan"]
   upgrade:
-    image: rancher/k3s-upgrade@sha256:e8c906d70d9b6a6cca440e939806daad76f5ff7324fd9615592372a6c5e65645
+    # No tag or digest: the controller adds the tag matching spec.version
+    image: rancher/k3s-upgrade
