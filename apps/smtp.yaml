@@ -1,0 +1,25 @@
+# apps/smtp.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: smtp
+  namespace: argocd
+  labels:
+    hoareau-marion.eu/category: infrastructure
+spec:
+  project: homelab
+  sources:
+    - repoURL: https://github.com/jhoareaumarion/homelab-kubernetes-apps
+      targetRevision: HEAD
+      path: apps/smtp
+      directory:
+        recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: smtp
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
