@@ -1,0 +1,30 @@
+# apps/k3s-backup.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k3s-backup
+  namespace: argocd
+  labels:
+    hoareau-marion.eu/category: infrastructure
+spec:
+  project: homelab
+  source:
+    repoURL: https://github.com/jhoareaumarion/homelab-kubernetes-apps
+    targetRevision: HEAD
+    path: apps/k3s-backup
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: k3s-backup
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

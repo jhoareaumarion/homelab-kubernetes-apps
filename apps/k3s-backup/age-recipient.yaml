@@ -1,0 +1,10 @@
+# The age PUBLIC key the backups are encrypted to. Public: safe to commit.
+# Create the key pair on your own machine (see README.md) and never commit the private key.
+# The job refuses to run while the placeholder is still here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: age-recipient
+  namespace: k3s-backup
+data:
+  AGE_RECIPIENT: "REPLACE_ME_WITH_YOUR_AGE_PUBLIC_KEY"

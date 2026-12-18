@@ -1,0 +1,157 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scripts
+  namespace: k3s-backup
+data:
+  # Step 1: copy the live database and pack it with the token, tls/ and cred/.
+  collect.py: |
+    import os, re, sqlite3, sys, tarfile, time
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    SERVER = Path("/server")
+    SCRATCH = Path("/scratch")
+    NODE = os.environ["NODE_NAME"]
+
+
+    def check_recipient():
+        recipient = os.environ.get("AGE_RECIPIENT", "")
+        if recipient.startswith("AGE-SECRET-KEY-"):
+            sys.exit("ERROR: AGE_RECIPIENT is a PRIVATE key. Create a new key pair, and commit only "
+                     "the public key (age1...).")
+        if not re.fullmatch(r"age1[0-9a-z]+", recipient):
+            sys.exit("ERROR: no age public key yet. Put yours (age1...) in "
+                     "apps/k3s-backup/age-recipient.yaml. Nothing was backed up.")
+
+
+    def copy_database(source, target):
+        # SQLite's online backup, the same as `sqlite3 .backup`: one consistent snapshot, with the
+        # pages still in the WAL, while k3s keeps writing.
+        src = sqlite3.connect(f"file:{source}?mode=ro", uri=True, timeout=30)
+        dst = sqlite3.connect(target)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+
+
+    def check_copy(path):
+        """Fail if the copy is damaged or is not a k3s datastore; return the k3s version."""
+        db = sqlite3.connect(path)
+        try:
+            result = [row[0] for row in db.execute("PRAGMA integrity_check")]
+            if result != ["ok"]:
+                sys.exit(f"ERROR: integrity_check failed on the copy: {result[:5]}")
+            rows = db.execute("SELECT COUNT(*) FROM kine").fetchone()[0]
+            if rows == 0:
+                sys.exit("ERROR: the copy holds no Kubernetes objects")
+            node = db.execute("SELECT value FROM kine WHERE name = ? ORDER BY id DESC LIMIT 1",
+                              (f"/registry/minions/{NODE}",)).fetchone()
+        except sqlite3.DatabaseError as error:
+            sys.exit(f"ERROR: the copy is damaged or is not a k3s datastore: {error}")
+        finally:
+            db.close()
+        print(f"integrity_check ok, {rows} rows")
+        # The node is stored as protobuf: the byte before a short string is its length.
+        for found in re.finditer(rb"(.)(v\d+\.\d+\.\d+\+k3s\d+)", node[0] if node else b"", re.S):
+            if found[1][0] <= len(found[2]):
+                return found[2][:found[1][0]].decode()
+        return "unknown"
+
+
+    def main():
+        os.umask(0o077)
+        check_recipient()
+        source = SERVER / "db" / "state.db"
+        if not source.is_file():
+            sys.exit(f"ERROR: no SQLite datastore at /var/lib/rancher/k3s/server/db/state.db on {NODE}. "
+                     "If this cluster moved to etcd, use `k3s etcd-snapshot` instead of this job.")
+        copy = SCRATCH / "state.db"
+        for attempt in range(1, 6):
+            try:
+                copy_database(source, copy)
+                break
+            except sqlite3.OperationalError as error:
+                print(f"attempt {attempt}: {error}")
+                if attempt == 5:
+                    sys.exit("ERROR: could not copy the database")
+                copy.unlink(missing_ok=True)
+                time.sleep(5)
+        version = check_copy(copy)
+
+        info = SCRATCH / "backup-info.txt"
+        info.write_text(f"node: {NODE}\nk3s version: {version}\n"
+                        f"created: {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}\n")
+        archive = SCRATCH / "archive.tar.gz"
+        with tarfile.open(archive, "w:gz", compresslevel=6) as tar:
+            tar.add(info, "backup-info.txt")
+            tar.add(copy, "db/state.db")
+            for name in ("token", "tls", "cred"):
+                tar.add(SERVER / name, name)
+        print(f"k3s {version}: packed {archive.stat().st_size / 2**20:.1f} MiB")
+
+
+    main()
+
+  # Step 3: put the encrypted archive on the NAS, then remove the old ones.
+  publish.py: |
+    import os, re, shutil, sys, urllib.request
+    from datetime import datetime, timedelta, timezone
+    from pathlib import Path
+
+    SOURCE = Path("/encrypted/archive.tar.gz.age")
+    BACKUPS = Path("/backups")
+    # 14 days; the extra hour absorbs the start time's jitter.
+    KEEP = timedelta(days=14, hours=1)
+    NAME = re.compile(r"k3s-server-(\d{8}T\d{6}Z)\.tar\.gz\.age(\.partial)?")
+
+
+    def publish(now):
+        with SOURCE.open("rb") as src:
+            if not src.read(64).startswith(b"age-encryption.org/v1\n"):
+                sys.exit("ERROR: the archive is not encrypted, refusing to write it to the NAS")
+        final = BACKUPS / f"k3s-server-{now:%Y%m%dT%H%M%SZ}.tar.gz.age"
+        partial = final.with_name(final.name + ".partial")
+        try:
+            with SOURCE.open("rb") as src, partial.open("xb") as dst:
+                shutil.copyfileobj(src, dst, 1024 * 1024)
+                dst.flush()
+                os.fsync(dst.fileno())
+            if partial.stat().st_size != SOURCE.stat().st_size:
+                sys.exit("ERROR: the file on the NAS does not have the expected size")
+            partial.rename(final)
+        finally:
+            partial.unlink(missing_ok=True)
+        print(f"Wrote {final.name} ({final.stat().st_size / 2**20:.1f} MiB)")
+
+
+    def prune(now):
+        for path in sorted(BACKUPS.iterdir()):
+            match = NAME.fullmatch(path.name)
+            if not match:
+                continue
+            created = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            # No other run is active (concurrencyPolicy: Forbid): an old .partial is a leftover.
+            if now - created > (timedelta(hours=1) if match[2] else KEEP):
+                path.unlink()
+                print(f"Removed {path.name}")
+
+
+    def ping():
+        url = os.environ.get("KUMA_PUSH_URL", "").strip()
+        if not url:
+            print("No Uptime Kuma push URL configured")
+            return
+        try:
+            urllib.request.urlopen(url, timeout=15).close()
+            print("Uptime Kuma notified")
+        except Exception as error:  # the backup is done; the URL is a secret, so do not print it
+            print(f"WARNING: the Uptime Kuma push failed ({type(error).__name__})")
+
+
+    now = datetime.now(timezone.utc)
+    publish(now)
+    prune(now)
+    ping()
