@@ -8,7 +8,10 @@ data:
   Chalker__PublicUrl: "https://chalker.hoareau-marion.eu"
   Chalker__Auth__Authority: "https://auth.hoareau-marion.eu/realms/milkyway"
   Chalker__Auth__ClientId: "chalker"
-  Chalker__Auth__RequiredGroup: "chalker-users"
+  # Access is membership of the Keycloak organization "chalker" (its alias), so an invitation is enough to get in.
+  # The claim needs the client scope "organization" set to Default on the Keycloak client.
+  Chalker__Auth__GroupClaim: "organization"
+  Chalker__Auth__RequiredGroup: "chalker"
   # Absolute lifetime of a sign-in (d.hh:mm:ss); the default is 24 hours.
   Chalker__Auth__SessionLifetime: "30.00:00:00"
   # The Cilium gateway reaches the pods from each node's ingress address, inside the pod ranges.
