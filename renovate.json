@@ -66,6 +66,13 @@
       "pinDigests": true
     },
     {
+      "description": "Never pin k3s-upgrade: system-upgrade-controller derives its tag from the Plan version, and a digest overrides it",
+      "matchPackageNames": [
+        "rancher/k3s-upgrade"
+      ],
+      "pinDigests": false
+    },
+    {
       "matchPackageNames": [
         "codercom/code-server"
       ],
