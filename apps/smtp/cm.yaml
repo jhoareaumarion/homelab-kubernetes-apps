@@ -1,0 +1,15 @@
+# Outgoing mail only: Postfix hands every message to Proton, which signs it (DKIM).
+# The domain's SPF and DMARC records reject mail delivered straight from the homelab.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cm
+  namespace: smtp
+data:
+  RELAYHOST: "[smtp.protonmail.ch]:587"
+  # The Proton address the SMTP token belongs to. Apps must use it as their From address.
+  RELAYHOST_USERNAME: "homelab@hoareau-marion.eu"
+  ALLOWED_SENDER_DOMAINS: "hoareau-marion.eu"
+  POSTFIX_myhostname: "smtp.hoareau-marion.eu"
+  # Never send the token or a message without TLS and a verified certificate.
+  POSTFIX_smtp_tls_security_level: "secure"

@@ -1,0 +1,13 @@
+# No route: the relay is reachable only inside the cluster, at smtp.smtp.svc.cluster.local:587.
+apiVersion: v1
+kind: Service
+metadata:
+  name: smtp
+  namespace: smtp
+spec:
+  selector:
+    app: smtp
+  ports:
+    - name: submission
+      port: 587
+      targetPort: submission
