@@ -15,13 +15,10 @@ A Postfix relay for the cluster's outgoing mail. Apps send to it without a passw
 2. From the repository root, seal it (the token is neither displayed nor written to disk in clear):
 
    ```bash
-   kubectl port-forward -n kube-system svc/sealed-secrets-controller 18080:8080 &
-   sleep 3
-   curl -sf http://127.0.0.1:18080/v1/cert.pem -o /tmp/sealed-secrets.pem && kill %1
    read -rsp "Proton token: " TOKEN; echo
    printf %s "$TOKEN" \
      | kubectl create secret generic secrets -n smtp --from-file=RELAYHOST_PASSWORD=/dev/stdin --dry-run=client -o yaml \
-     | kubeseal --cert /tmp/sealed-secrets.pem --format yaml > apps/smtp/secrets.sealed.yaml
+     | kubeseal --format yaml > apps/smtp/secrets.sealed.yaml
    unset TOKEN
    ```
 
