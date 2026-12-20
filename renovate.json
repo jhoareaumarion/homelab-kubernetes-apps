@@ -147,6 +147,13 @@
       "automerge": false
     },
     {
+      "description": "Open Wearables: the backend and the frontend must have the same version",
+      "matchPackageNames": [
+        "/(^|/)themomentum/open-wearables-/"
+      ],
+      "groupName": "open-wearables"
+    },
+    {
       "description": "Deployed by .github/workflows/bump-chalker.yml",
       "matchPackageNames": [
         "ghcr.io/jhoareaumarion/chalker"

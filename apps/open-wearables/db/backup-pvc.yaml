@@ -1,0 +1,14 @@
+# Daily dumps of the database, in a volume of their own mounted by the backup job only. They hold
+# health data and the Polar and Withings access tokens, which Open Wearables stores unencrypted.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-backups-pvc
+  namespace: open-wearables
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: nfs-client

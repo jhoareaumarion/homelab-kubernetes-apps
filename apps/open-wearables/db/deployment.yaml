@@ -1,0 +1,164 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: open-wearables
+spec:
+  replicas: 1
+  # Never two PostgreSQL servers on the same data directory, even during a rollout.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      nodeSelector:
+        affected_vlan: "50"
+      terminationGracePeriodSeconds: 60
+      # Run as the image's postgres user (999), which already owns the data directory.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+          envFrom:
+            - secretRef:
+                name: db-secrets
+          ports:
+            - containerPort: 5432
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # PostgreSQL 18 keeps its data under /var/lib/postgresql/18/docker.
+            - name: pgdata
+              mountPath: /var/lib/postgresql
+              subPath: pgdata
+          # On NFS, initdb and crash recovery can take minutes: the liveness probe
+          # killed the very first start. Liveness only applies once this has passed.
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+      volumes:
+        - name: pgdata
+          persistentVolumeClaim:
+            claimName: db-pvc
+---
+# Daily dump of the database: Polar only gives its last 28 to 30 days, so older data exists nowhere
+# else once synced. Kept in this file so that Renovate bumps its image together with the database's:
+# pg_dump must not be older than the server.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+  namespace: open-wearables
+spec:
+  schedule: "45 3 * * *"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  # A failed run stays visible as a failed Job.
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            affected_vlan: "50"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              image: docker.io/library/postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-secrets
+                      key: POSTGRES_USER
+                - name: PGDATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-secrets
+                      key: POSTGRES_DB
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-secrets
+                      key: POSTGRES_PASSWORD
+              # pg_dump reads one snapshot of the running database: no downtime. The file only gets
+              # its final name once pg_dump has succeeded, and old dumps are removed only after that,
+              # so failed runs never erase the last good dump.
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  umask 077
+                  file="/backups/open-wearables-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  trap 'rm -f "$file.partial"' EXIT
+                  pg_dump --format=custom --file="$file.partial"
+                  mv "$file.partial" "$file"
+                  echo "Wrote $file ($(du -h "$file" | cut -f1))"
+                  # Keep 14 days; the extra hour absorbs the start time's jitter.
+                  find /backups -name 'open-wearables-*.dump' -mmin +$((14 * 24 * 60 + 60)) -print -delete
+                  find /backups -name 'open-wearables-*.partial' -mmin +60 -print -delete
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: db-backups-pvc
