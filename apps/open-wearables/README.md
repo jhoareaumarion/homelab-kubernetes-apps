@@ -30,22 +30,23 @@ From outside, only the portal, the OAuth return addresses and the providers' log
    | Polar | <https://admin.polaraccesslink.com> | `https://open-wearables.hoareau-marion.eu/api/v1/oauth/polar/callback` |
    | Withings | <https://developer.withings.com>, type "Public API integration" | `https://open-wearables.hoareau-marion.eu/api/v1/oauth/withings/callback` |
 
-5. From the repository root, seal their keys and commit the file by a pull request:
+5. From the repository root, seal their keys and commit the file by a pull request. The script asks for the four values and refuses an empty one:
 
    ```bash
-   read -rp  "Polar client id: " PI;        read -rsp "Polar client secret: " PS; echo
-   read -rp  "Withings client id: " WI;     read -rsp "Withings client secret: " WS; echo
-   printf 'POLAR_CLIENT_ID=%s\nPOLAR_CLIENT_SECRET=%s\nWITHINGS_CLIENT_ID=%s\nWITHINGS_CLIENT_SECRET=%s\n' "$PI" "$PS" "$WI" "$WS" \
-     | kubectl create secret generic provider-secrets -n open-wearables --dry-run=client -o yaml --from-env-file=/dev/stdin \
-     | kubeseal --controller-name sealed-secrets-controller --controller-namespace kube-system -o yaml \
-     > apps/open-wearables/provider-secrets.sealed.yaml
-   unset PI PS WI WS
+   bash apps/open-wearables/seal-provider-keys.sh
    ```
 
 6. Once it is synced, restart the pods that read it:
 
    ```bash
    kubectl -n open-wearables rollout restart deployment api worker scheduler
+   ```
+
+   To check that the keys arrived, without showing them (no length may be 0):
+
+   ```bash
+   kubectl -n open-wearables get secret provider-secrets -o json \
+     | jq -r '.data | map_values(@base64d | length)'
    ```
 
 7. In the portal, create a user, then connect Polar and Withings from its page.
