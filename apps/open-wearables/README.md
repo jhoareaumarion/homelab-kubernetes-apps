@@ -10,7 +10,7 @@
 | `db` | PostgreSQL, dumped every night at 03:45, kept 14 days |
 | `redis` | Queue and cache |
 
-From outside, only the portal, the OAuth return addresses and the providers' logos are reachable (`route.yaml`). A refused access ends on the profile page of Chalker, also when it was asked from the portal. Webhooks, from the providers or to other applications, are not set up.
+From outside, only the portal, the OAuth return addresses and the providers' logos are reachable (`route.yaml`). Webhooks, from the providers or to other applications, are not set up.
 
 ## Set up
 
