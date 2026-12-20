@@ -24,14 +24,26 @@ spec:
             type: Exact
             value: "/api/v1/oauth/success"
         - path:
-            type: Exact
-            value: "/api/v1/oauth/error"
-        - path:
             type: PathPrefix
             value: "/static"
       backendRefs:
         - name: api
           port: 8000
+    # An athlete who refuses the access ends here, on a bare JSON page: send them to their profile in Chalker, which
+    # shows that nothing is connected (Chalker's ADR 0058). The message stays in the query, which Chalker ignores.
+    - matches:
+        - path:
+            type: Exact
+            value: "/api/v1/oauth/error"
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "chalker.hoareau-marion.eu"
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: "/profile"
+            statusCode: 302
     - matches:
         - path:
             type: PathPrefix
