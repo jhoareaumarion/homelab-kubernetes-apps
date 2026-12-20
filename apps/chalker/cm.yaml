@@ -25,3 +25,5 @@ data:
   Chalker__PhotoReading__Model: "board-reader"
   Chalker__PhotoReading__ReasoningEffort: "off"
   Chalker__PhotoReading__MaxImageSide: "1540"
+  # Withings through Open Wearables (Chalker's ADR 0058). The key is in secrets.sealed.yaml.
+  Chalker__Wearables__BaseUrl: "http://api.open-wearables.svc.cluster.local:8000"
