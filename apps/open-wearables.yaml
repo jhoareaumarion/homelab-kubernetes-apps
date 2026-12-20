@@ -1,0 +1,30 @@
+# apps/open-wearables.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: open-wearables
+  namespace: argocd
+  labels:
+    hoareau-marion.eu/category: personal
+spec:
+  project: homelab
+  source:
+    repoURL: https://github.com/jhoareaumarion/homelab-kubernetes-apps
+    targetRevision: HEAD
+    path: apps/open-wearables
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: open-wearables
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

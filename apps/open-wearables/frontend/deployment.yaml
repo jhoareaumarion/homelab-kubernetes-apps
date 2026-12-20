@@ -1,0 +1,68 @@
+# The web portal. It calls the API itself, inside the cluster; the browser only talks to the portal.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: open-wearables
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      nodeSelector:
+        affected_vlan: "50"
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: frontend
+          image: docker.io/themomentum/open-wearables-frontend:0.11.0@sha256:f78f925612034b2a9f196ebda562c21258e84573f8eb1f1e024d43bd49b887ba
+          env:
+            - name: VITE_API_URL
+              value: "https://open-wearables.hoareau-marion.eu"
+            - name: API_URL
+              value: "http://api:8000"
+            - name: ORIGIN
+              value: "https://open-wearables.hoareau-marion.eu"
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

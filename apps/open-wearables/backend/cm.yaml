@@ -1,0 +1,23 @@
+# Open Wearables' settings, shared by the API, the worker and the scheduler.
+# https://github.com/the-momentum/open-wearables/blob/0.11.0/backend/app/config.py
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-cm
+  namespace: open-wearables
+data:
+  ENVIRONMENT: "production"
+  LOG_FORMAT: "json"
+  DB_HOST: "postgres"
+  REDIS_HOST: "redis"
+  # The OAuth redirect URIs come from it: <API_BASE_URL>/api/v1/oauth/<provider>/callback
+  API_BASE_URL: "https://open-wearables.hoareau-marion.eu"
+  FRONTEND_URL: "https://open-wearables.hoareau-marion.eu"
+  CORS_ORIGINS: '["https://open-wearables.hoareau-marion.eu"]'
+  ADMIN_EMAIL: "admin@hoareau-marion.eu"
+  # On by default: a daily ping with aggregate counts to openwearables.io.
+  TELEMETRY_ENABLED: "false"
+  # The containers are not root and their filesystem is read-only. The bytecode cache matters: the
+  # API runs some 25 Python scripts before it starts.
+  HOME: "/tmp"
+  PYTHONPYCACHEPREFIX: "/tmp/pycache"

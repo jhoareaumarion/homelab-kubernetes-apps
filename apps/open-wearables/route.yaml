@@ -1,0 +1,41 @@
+# Of the API, only what a browser or Withings must reach from outside is routed: the return from the
+# OAuth sign-ins and the providers' logos. The rest of it stays inside the cluster.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: open-wearables-route
+  namespace: open-wearables
+spec:
+  parentRefs:
+    - name: ingress-gateway
+      namespace: cluster-gateway
+      sectionName: open-wearables-https
+  hostnames:
+    - "open-wearables.hoareau-marion.eu"
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: "/api/v1/oauth/polar/callback"
+        - path:
+            type: Exact
+            value: "/api/v1/oauth/withings/callback"
+        - path:
+            type: Exact
+            value: "/api/v1/oauth/success"
+        - path:
+            type: Exact
+            value: "/api/v1/oauth/error"
+        - path:
+            type: PathPrefix
+            value: "/static"
+      backendRefs:
+        - name: api
+          port: 8000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: "/"
+      backendRefs:
+        - name: frontend
+          port: 3000
