@@ -51,7 +51,19 @@ From outside, only the portal, the OAuth return addresses and the providers' log
 
 7. In the portal, create a user, then connect Polar and Withings from its page.
 
+For Withings, only the body measurements are asked (`WITHINGS_DEFAULT_SCOPE`). Open Wearables still asks for the workouts, activity and sleep at each sync, so its syncs are expected to show errors for them: the weigh-ins do not depend on them.
+
 Connect Polar early: it only gives the workouts of the last 30 days and the sleep of the last 28. Withings brings the last 90 days on connection.
+
+## Change a setting
+
+The settings are in `backend/cm.yaml`. The pods read them when they start: once Argo CD has applied the change, restart them.
+
+```bash
+kubectl -n open-wearables rollout restart deployment api worker scheduler
+```
+
+An account connected before a change of `WITHINGS_DEFAULT_SCOPE` keeps the access it gave: connect it again.
 
 ## Update
 

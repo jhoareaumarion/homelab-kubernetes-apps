@@ -15,6 +15,12 @@ data:
   FRONTEND_URL: "https://open-wearables.hoareau-marion.eu"
   CORS_ORIGINS: '["https://open-wearables.hoareau-marion.eu"]'
   ADMIN_EMAIL: "admin@hoareau-marion.eu"
+  # Each hourly sync asks again for the last 7 days: a weigh-in the scale sends late arrives, and one corrected
+  # at the provider is corrected (Chalker's ADR 0058). Units: d, h, m. Applies to every provider.
+  PULL_SYNC_LOOKBACK: "7d"
+  # Body measurements only, without activity and sleep (the default adds user.activity). Separated by commas.
+  # Asked when an account is connected: one already connected keeps its access until it is connected again.
+  WITHINGS_DEFAULT_SCOPE: "user.info,user.metrics"
   # On by default: a daily ping with aggregate counts to openwearables.io.
   TELEMETRY_ENABLED: "false"
   # The containers are not root and their filesystem is read-only. The bytecode cache matters: the
