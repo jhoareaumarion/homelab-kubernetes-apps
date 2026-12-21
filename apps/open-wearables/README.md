@@ -12,6 +12,8 @@
 
 From outside, only the portal, the OAuth return addresses and the providers' logos are reachable (`route.yaml`). Webhooks, from the providers or to other applications, are not set up.
 
+Withings is connected from Chalker only (Chalker's ADR 0058, #832). The return address registered at Withings stays the one above, but the gateway redirects its `GET` to `https://chalker.hoareau-marion.eu/profile/withings/return`, with the query. Chalker checks the `state` against the athlete who asked, then hands the code to the api inside the cluster. `HEAD`, which Withings sends to check the address, still reaches the api. A Withings connection started from the portal therefore ends on Chalker's Profil with « échec » and connects nothing. Polar does not change.
+
 ## Set up
 
 1. After the merge, sync `app-of-apps` in Argo CD (it does not sync by itself).
@@ -49,7 +51,7 @@ From outside, only the portal, the OAuth return addresses and the providers' log
      | jq -r '.data | map_values(@base64d | length)'
    ```
 
-7. In the portal, create a user, then connect Polar and Withings from its page.
+7. Connect Withings from Chalker, in Profil, « Applis et appareils »: Chalker creates its user. For Polar, create a user in the portal and connect it from its page.
 
 For Withings, only the body measurements are asked (`WITHINGS_DEFAULT_SCOPE`). Open Wearables still asks for the workouts, activity and sleep at each sync, so its syncs are expected to show errors for them: the weigh-ins do not depend on them.
 

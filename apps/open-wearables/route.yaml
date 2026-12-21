@@ -1,5 +1,12 @@
 # Of the API, only what a browser or Withings must reach from outside is routed: the return from the
 # OAuth sign-ins and the providers' logos. The rest of it stays inside the cluster.
+#
+# Withings is connected from Chalker only (Chalker's ADR 0058, #832): the browser's GET on the Withings return
+# address is redirected to Chalker with its query (code, state or error), and Chalker hands the code over to the
+# api inside the cluster. HEAD, which Withings sends to check the address, still reaches the api: the rule with
+# a method match comes first for the same exact path (Gateway API precedence). No `scheme` in the redirect: with
+# it, Cilium only redirects requests whose X-Forwarded-Proto is not already https, so this HTTPS listener would
+# never redirect; the scheme of the request, https, is kept instead.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -13,6 +20,19 @@ spec:
   hostnames:
     - "open-wearables.hoareau-marion.eu"
   rules:
+    - matches:
+        - method: GET
+          path:
+            type: Exact
+            value: "/api/v1/oauth/withings/callback"
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            hostname: chalker.hoareau-marion.eu
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /profile/withings/return
+            statusCode: 302
     - matches:
         - path:
             type: Exact
