@@ -12,7 +12,9 @@
 
 From outside, only the portal, the OAuth return addresses and the providers' logos are reachable (`route.yaml`). Webhooks, from the providers or to other applications, are not set up.
 
-Withings is connected from Chalker only (Chalker's ADR 0058, #832). The return address registered at Withings stays the one above, but the gateway redirects its `GET` to `https://chalker.hoareau-marion.eu/profile/withings/return`, with the query. Chalker checks the `state` against the athlete who asked, then hands the code to the api inside the cluster. `HEAD`, which Withings sends to check the address, still reaches the api. A Withings connection started from the portal therefore ends on Chalker's Profil with « échec » and connects nothing. Polar does not change.
+Withings is connected from Chalker only (Chalker's ADR 0058, #832). The return address registered at Withings stays the one above, but the gateway redirects its `GET` to `https://chalker.hoareau-marion.eu/profile/withings/return`, with the query. Chalker checks the `state` against the athlete who asked, then hands the code to the api inside the cluster. `HEAD`, which Withings sends to check the address, still reaches the api. A Withings connection started from the portal therefore ends on Chalker's Profil with « échec » and connects nothing.
+
+Polar is the same (Chalker's #862): the `GET` on `/api/v1/oauth/polar/callback` is redirected to `https://chalker.hoareau-marion.eu/profile/polar/return`, with the query. Merge this redirect only once Chalker serves that page, or the returns from Polar land on a 404.
 
 ## Set up
 
@@ -51,7 +53,7 @@ Withings is connected from Chalker only (Chalker's ADR 0058, #832). The return a
      | jq -r '.data | map_values(@base64d | length)'
    ```
 
-7. Connect Withings from Chalker, in Profil, « Applis et appareils »: Chalker creates its user. For Polar, create a user in the portal and connect it from its page.
+7. Connect Withings from Chalker, in Profil, « Applis et appareils »: Chalker creates its user. For Polar, connect it from Chalker too: the portal no longer completes a Polar connection.
 
 For Withings, only the body measurements are asked (`WITHINGS_DEFAULT_SCOPE`). Open Wearables still asks for the workouts, activity and sleep at each sync, so its syncs are expected to show errors for them: the weigh-ins do not depend on them.
 
