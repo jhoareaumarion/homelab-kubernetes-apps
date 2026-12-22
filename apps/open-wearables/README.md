@@ -34,10 +34,10 @@ Polar is the same (Chalker's #862): the `GET` on `/api/v1/oauth/polar/callback` 
    | Polar | <https://admin.polaraccesslink.com> | `https://open-wearables.hoareau-marion.eu/api/v1/oauth/polar/callback` |
    | Withings | <https://developer.withings.com>, type "Public API integration" | `https://open-wearables.hoareau-marion.eu/api/v1/oauth/withings/callback` |
 
-5. From the repository root, seal their keys and commit the file by a pull request. The script asks for the four values and refuses an empty one:
+5. From the repository root, seal their keys and commit the file by a pull request. The script asks only for the providers named, `polar`, `withings` or `garmin`, refuses an empty value, and leaves the other keys as they are:
 
    ```bash
-   bash apps/open-wearables/seal-provider-keys.sh
+   bash apps/open-wearables/seal-provider-keys.sh polar withings
    ```
 
 6. Once it is synced, restart the pods that read it:
@@ -52,6 +52,8 @@ Polar is the same (Chalker's #862): the `GET` on `/api/v1/oauth/polar/callback` 
    kubectl -n open-wearables get secret provider-secrets -o json \
      | jq -r '.data | map_values(@base64d | length)'
    ```
+
+   Garmin's keys can be sealed the same way, but Garmin is not connected yet (Chalker's #947): it pushes its data to a webhook, and in Open Wearables 0.11.0 only the client ID, which is public, protects it. Do not route that webhook, nor enter its address at Garmin, before a version with the secret callback token ([#2064](https://github.com/the-momentum/open-wearables/pull/2064)) is deployed.
 
 7. Connect Withings from Chalker, in Profil, « Applis et appareils »: Chalker creates its user. For Polar, connect it from Chalker too: the portal no longer completes a Polar connection.
 
