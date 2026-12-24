@@ -130,7 +130,13 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            # The encrypted backups of the app (Chalker__Backups__Path): this container alone.
+            - name: app-backups
+              mountPath: /app-backups
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
+        - name: app-backups
+          persistentVolumeClaim:
+            claimName: app-backups-pvc
