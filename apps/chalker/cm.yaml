@@ -17,6 +17,8 @@ data:
   # The Android app calls /api with a token of the Keycloak client "chalker-app", made for this audience. Without this
   # setting, /api answers 404. Set-up: docs/how-to/let-the-app-sign-in.md in the chalker repository.
   Chalker__Api__Audience: "chalker-api"
+  # The encrypted backups of the app, on a volume of their own (app-backups.yaml). Without it, they answer 404.
+  Chalker__Backups__Path: "/app-backups"
   # The Cilium gateway reaches the pods from each node's ingress address, inside the pod ranges.
   Chalker__TrustedProxies: "10.0.0.0/22"
   # Photo of the whiteboard (ADR 0041): read by board-reader (Mistral) through LiteLLM, with a virtual key limited to

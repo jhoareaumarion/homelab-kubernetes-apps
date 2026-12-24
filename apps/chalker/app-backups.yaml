@@ -1,0 +1,124 @@
+# The encrypted backups of the Android app (Chalker's ADR 0066 and 0067): files that Chalker cannot read, kept outside the
+# database, so the daily dump does not have them. Ten backups of 100 MiB at most for each athlete.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-backups-pvc
+  namespace: chalker
+spec:
+  accessModes:
+    - ReadWriteMany # two web pods during a rollout
+  resources:
+    requests:
+      storage: 12Gi
+  storageClassName: nfs-client
+---
+# Their daily copy, mounted by the job below only.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-backups-copy-pvc
+  namespace: chalker
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 12Gi
+  storageClassName: nfs-client
+---
+# Contract: https://github.com/jhoareaumarion/chalker/blob/main/docs/reference/configuration.md, "Backup job".
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: app-backups-copy
+  namespace: chalker
+spec:
+  # After the night's backups of the phones, which leave between 3:00 and 4:00.
+  schedule: "30 5 * * *"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            affected_vlan: "50"
+          # The user of Chalker's image, which owns the files.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1654
+            runAsGroup: 1654
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              # The image of the database, already on the nodes: only its shell is used.
+              image: docker.io/library/postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+              # A .backup file never changes once it has this name. One that Chalker deleted leaves the copy 14 days
+              # after this job first missed it, which the mark .gone tells.
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  umask 077
+                  find /copy -name '*.partial' -delete
+                  cd /app-backups
+                  find . -mindepth 2 -maxdepth 2 -type f -name '*.backup' > /tmp/there
+                  while read -r file; do
+                    rm -f "/copy/$file.gone"
+                    [ -e "/copy/$file" ] && continue
+                    mkdir -p "/copy/${file%/*}"
+                    # Deleted by Chalker meanwhile: nothing to copy.
+                    cp "$file" "/copy/$file.partial" || { [ -e "$file" ] && exit 1; rm -f "/copy/$file.partial"; continue; }
+                    mv "/copy/$file.partial" "/copy/$file"
+                  done < /tmp/there
+                  cd /copy
+                  find . -type f -name '*.backup' > /tmp/copied
+                  while read -r file; do
+                    [ -e "/app-backups/$file" ] || [ -e "$file.gone" ] || touch "$file.gone"
+                  done < /tmp/copied
+                  find . -type f -name '*.gone' -mmin +$((14 * 24 * 60)) > /tmp/old
+                  while read -r mark; do
+                    rm -f "${mark%.gone}" "$mark"
+                  done < /tmp/old
+                  find . -mindepth 1 -type d -empty -delete
+                  echo "$(wc -l < /tmp/there) backups, $(find . -name '*.backup' | wc -l) in the copy"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  cpu: 500m
+                  memory: 128Mi
+              volumeMounts:
+                - name: app-backups
+                  mountPath: /app-backups
+                  readOnly: true
+                - name: copy
+                  mountPath: /copy
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: app-backups
+              persistentVolumeClaim:
+                claimName: app-backups-pvc
+                readOnly: true
+            - name: copy
+              persistentVolumeClaim:
+                claimName: app-backups-copy-pvc
+            - name: tmp
+              emptyDir:
+                sizeLimit: 16Mi
