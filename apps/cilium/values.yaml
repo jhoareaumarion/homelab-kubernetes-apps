@@ -11,6 +11,11 @@ gatewayAPI:
   enabled: true
   replicas: 1
 hubble:
+  # The query of an address can hold a sign-in code: never keep it in the flows.
+  redact:
+    enabled: true
+    http:
+      urlQuery: true
   relay:
     enabled: true
   ui:
