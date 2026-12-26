@@ -8,7 +8,11 @@ data:
   VPN_TYPE: "wireguard"
   WIREGUARD_IMPLEMENTATION: "userspace"
   SERVER_COUNTRIES: "France"
-  WIREGUARD_MTU: "1280"
+  # The pod's route has an MTU of 1300 and WireGuard over IPv4 adds 60 bytes: 1240 at most.
+  # Below 1280 Linux has no IPv6 on tun0, so gluetun must not add its IPv6 route:
+  # it treats that error as fatal and the VPN never starts.
+  WIREGUARD_MTU: "1240"
+  WIREGUARD_ALLOWED_IPS: "0.0.0.0/0"
   
   VPN_PORT_FORWARDING: "on"
   VPN_PORT_FORWARDING_STATUS_FILE: "/gluetun/forwarded_port"
