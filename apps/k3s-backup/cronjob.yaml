@@ -83,7 +83,7 @@ spec:
                   mountPath: /scratch
             - name: encrypt
               # A community image: the age project publishes none. It holds only the age binaries.
-              image: docker.io/jauderho/age:v1.4.0@sha256:f9b3eb5235468768e7c1c52eea48d92975b549e1386a56d45fa2f1a68897c33b
+              image: docker.io/jauderho/age:v1.4.0@sha256:df8d9cfcf8ba3be44fa2f5745a07574ff13c585aa73bec37f99bb098cbbf88d8
               command:
                 - /usr/local/bin/age
                 - --encrypt
